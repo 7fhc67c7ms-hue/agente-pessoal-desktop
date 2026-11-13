@@ -10,6 +10,14 @@ O `config.json` começa com `simulation_mode: true`. Nesse modo, o agente mostra
 
 ## Como executar no Windows
 
+### Início por duplo clique
+
+Depois de copiar o projeto para o computador, dê duplo clique em `Iniciar_Agente.bat`. Na primeira execução, o lançador cria o ambiente virtual e instala as dependências. Nas execuções seguintes, ele abre o agente diretamente, sem exigir PowerShell ou navegação manual até à pasta.
+
+Para criar um atalho no Desktop, clique com o botão direito em `Iniciar_Agente.bat`, escolha **Mostrar mais opções > Enviar para > Área de trabalho (criar atalho)** e use o atalho criado.
+
+### Execução pelo terminal
+
 Abra um terminal na pasta do projeto e execute:
 
 ```powershell
