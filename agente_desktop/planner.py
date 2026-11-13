@@ -15,6 +15,7 @@ class PlanResult:
     text: str
     steps: list[str]
     pending_save: tuple[str, list[str]] | None = None
+    pending_run: tuple[str, list[str]] | None = None
 
 
 class Planner:
@@ -102,14 +103,31 @@ class Planner:
             routine = self.routines.get(name)
             if routine is None:
                 return PlanResult(f"Não encontrei a rotina '{name}'.", [])
-            outputs = [f"Executando rotina: {name}"]
-            done: list[str] = []
-            for step in routine:
-                result = self._execute_command(step)
-                outputs.append(f"Passo: {step}\n{result.text}")
-                done.extend(result.steps)
-            return PlanResult("\n\n".join(outputs), done)
+            variables = self.routines.variables(name)
+            if variables:
+                return PlanResult(
+                    f"A rotina '{name}' precisa de dados antes de ser executada: {', '.join(variables)}.",
+                    [],
+                    pending_run=(name, variables),
+                )
+            return self.execute_routine(name, {})
         return None
+
+    def execute_routine(self, name: str, values: dict[str, str]) -> PlanResult:
+        routine = self.routines.get(name)
+        if routine is None:
+            return PlanResult(f"Não encontrei a rotina '{name}'.", [])
+        outputs = [f"Executando rotina: {name}"]
+        done: list[str] = []
+        for step in routine:
+            try:
+                rendered = step.format(**values)
+            except KeyError as exc:
+                return PlanResult(f"Falta preencher a variável: {exc.args[0]}", done)
+            result = self._execute_command(rendered)
+            outputs.append(f"Passo: {rendered}\n{result.text}")
+            done.extend(result.steps)
+        return PlanResult("\n\n".join(outputs), done)
 
     def _execute_command(self, command: str) -> PlanResult:
         plan = self._ollama_plan(command) or self._local_plan(command)

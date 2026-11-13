@@ -55,6 +55,18 @@ executar rotina organizar pedidos
 
 As rotinas ficam no ficheiro local `routines.json`, que não é enviado ao GitHub. Elas continuam sujeitas ao modo simulação e às permissões das ferramentas. Para cancelar um ensino em andamento, use `cancelar ensino`.
 
+### Variáveis nas rotinas
+
+Para reutilizar uma rotina com dados diferentes, coloque campos entre chaves ao adicionar um passo:
+
+```text
+ensinar rotina organizar cliente
+adicionar passo criar pasta {cliente}
+salvar rotina
+```
+
+Ao executar `executar rotina organizar cliente`, o agente perguntará o valor de `cliente` antes de iniciar. Os valores são usados apenas naquela execução e não alteram a rotina salva.
+
 ## Ativar Ollama
 
 Edite `config.json`, altere `ollama.enabled` para `true` e indique um modelo instalado. O Ollama deve estar disponível em `http://127.0.0.1:11434`. O planejador limita o modelo a três ações seguras nesta fase: listar arquivos, criar pasta e abrir programa.

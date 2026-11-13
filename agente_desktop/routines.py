@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -34,3 +35,12 @@ class RoutineStore:
 
     def names(self) -> list[str]:
         return sorted(self.data)
+
+    def variables(self, name: str) -> list[str]:
+        steps = self.get(name) or []
+        found: list[str] = []
+        for step in steps:
+            for variable in re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", step):
+                if variable not in found:
+                    found.append(variable)
+        return found

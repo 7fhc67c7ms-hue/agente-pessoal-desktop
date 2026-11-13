@@ -14,14 +14,14 @@ try:
     from PySide6.QtGui import QFont
     from PySide6.QtWidgets import (
         QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow,
-        QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout, QWidget,
+        QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout, QWidget, QInputDialog,
     )
 except ImportError as exc:  # pragma: no cover
     raise SystemExit("PySide6 não está instalado. Execute: pip install -r requirements.txt") from exc
 
 
 class Worker(QObject):
-    finished = Signal(str, list, object)
+    finished = Signal(str, list, object, object)
 
     def __init__(self, planner: Planner, command: str):
         super().__init__()
@@ -30,7 +30,7 @@ class Worker(QObject):
     @Slot()
     def run(self):
         result = self.planner.execute(self.command)
-        self.finished.emit(result.text, result.steps, result.pending_save)
+        self.finished.emit(result.text, result.steps, result.pending_save, result.pending_run)
 
 
 class MainWindow(QMainWindow):
@@ -142,7 +142,7 @@ class MainWindow(QMainWindow):
         self.thread.finished.connect(self.thread.deleteLater)
         self.thread.start()
 
-    def on_finished(self, result: str, steps: list, pending_save: object):
+    def on_finished(self, result: str, steps: list, pending_save: object, pending_run: object):
         self._log(result)
         for step in steps:
             self.tasks.addItem("Concluído: " + step)
@@ -155,6 +155,20 @@ class MainWindow(QMainWindow):
                 self._log(f"Rotina salva com sucesso: {name}")
             else:
                 self._log("Rotina não salva. O modo de ensino continua ativo.")
+        if pending_run:
+            name, variables = pending_run
+            values = {}
+            for variable in variables:
+                value, accepted = QInputDialog.getText(self, "Dados da rotina", f"Informe {variable.replace('_', ' ').capitalize()}:")
+                if not accepted or not value.strip():
+                    self._log("Execução cancelada: faltou informar todos os dados da rotina.")
+                    self.send_btn.setEnabled(self.active)
+                    return
+                values[variable] = value.strip()
+            follow_up = self.planner.execute_routine(name, values)
+            self._log(follow_up.text)
+            for step in follow_up.steps:
+                self.tasks.addItem("Concluído: " + step)
         self.send_btn.setEnabled(self.active)
 
 
