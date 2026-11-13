@@ -67,6 +67,19 @@ salvar rotina
 
 Ao executar `executar rotina organizar cliente`, o agente perguntará o valor de `cliente` antes de iniciar. Os valores são usados apenas naquela execução e não alteram a rotina salva.
 
+### Modo de demonstração
+
+Também é possível gravar os comandos que você delega ao agente durante uma tarefa:
+
+```text
+iniciar demonstração organizar pedidos
+listar arquivos
+criar pasta pedidos
+parar demonstração
+```
+
+O agente pedirá confirmação antes de salvar os passos como rotina. Esta primeira versão grava somente os comandos enviados na interface do agente; ela não observa globalmente mouse, teclado, tela ou outros programas. Isso evita monitoramento contínuo e será necessário para uma futura integração controlada com automação do Windows.
+
 ## Ativar Ollama
 
 Edite `config.json`, altere `ollama.enabled` para `true` e indique um modelo instalado. O Ollama deve estar disponível em `http://127.0.0.1:11434`. O planejador limita o modelo a três ações seguras nesta fase: listar arquivos, criar pasta e abrir programa.

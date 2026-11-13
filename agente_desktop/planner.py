@@ -25,6 +25,8 @@ class Planner:
         self.routines = routines
         self.teaching_name: str | None = None
         self.teaching_steps: list[str] = []
+        self.recording_name: str | None = None
+        self.recording_steps: list[str] = []
 
     def _ollama_plan(self, command: str) -> list[dict[str, str]] | None:
         settings = self.config.get("ollama", {})
@@ -155,6 +157,24 @@ class Planner:
         return PlanResult("\n\n".join(outputs), steps)
 
     def execute(self, command: str) -> PlanResult:
+        text = command.strip()
+        lower = text.casefold()
+        if lower.startswith("iniciar demonstração ") or lower.startswith("iniciar demonstracao "):
+            self.recording_name = text.split(" ", 2)[2].strip().strip('"')
+            self.recording_steps = []
+            return PlanResult(f"Demonstração iniciada para '{self.recording_name}'. Execute os comandos normalmente; eles serão registrados.", [])
+        if lower in {"parar demonstração", "parar demonstracao"}:
+            if not self.recording_name:
+                return PlanResult("Não há uma demonstração em andamento.", [])
+            if not self.recording_steps:
+                return PlanResult("A demonstração terminou sem comandos registrados.", [])
+            return PlanResult(
+                f"Demonstração concluída com {len(self.recording_steps)} passo(s). Confirme para salvar como '{self.recording_name}'.",
+                list(self.recording_steps),
+                pending_save=(self.recording_name, list(self.recording_steps)),
+            )
+        if self.recording_name and lower not in {"mostrar passos", "ver passos"}:
+            self.recording_steps.append(text)
         routine_result = self._routine_command(command)
         if routine_result is not None:
             return routine_result

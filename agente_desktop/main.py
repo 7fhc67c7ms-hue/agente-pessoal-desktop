@@ -152,6 +152,8 @@ class MainWindow(QMainWindow):
                 self.routines.save(name, routine_steps)
                 self.planner.teaching_name = None
                 self.planner.teaching_steps = []
+                self.planner.recording_name = None
+                self.planner.recording_steps = []
                 self._log(f"Rotina salva com sucesso: {name}")
             else:
                 self._log("Rotina não salva. O modo de ensino continua ativo.")
