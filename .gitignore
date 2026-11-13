@@ -7,4 +7,4 @@ workspace/*
 !workspace/.gitkeep
 build/
 dist/
-*.spec
+AgentePessoal-Windows.zip

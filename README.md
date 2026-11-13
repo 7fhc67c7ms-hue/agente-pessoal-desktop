@@ -94,7 +94,15 @@ Edite `config.json`, altere `ollama.enabled` para `true` e indique um modelo ins
 
 ## Cuidados
 
-Não desative o modo simulação antes de testar numa pasta de amostra. Não adicione programas ou diretórios que não sejam necessários. A integração com sites, Photoshop, planilhas reais, exclusão de arquivos, envio de mensagens e instalador `.exe` pertence às fases seguintes.
+Não desative o modo simulação antes de testar numa pasta de amostra. Não adicione programas ou diretórios que não sejam necessários. A integração com sites, Photoshop, planilhas reais, exclusão de arquivos e envio de mensagens pertence às fases seguintes.
+
+## Gerar o executável Windows
+
+O repositório inclui `agente_pessoal.spec`, `build_windows.ps1` e um workflow do GitHub Actions. Num computador Windows, execute `build_windows.ps1` para gerar `AgentePessoal-Windows.zip` com o executável portátil. O pacote pode ser extraído numa pasta e iniciado por duplo clique em `AgentePessoal.exe`.
+
+Também é possível abrir a aba **Actions** do GitHub e executar manualmente **Build Windows**. A compilação ocorre numa máquina Windows do GitHub e o pacote aparece como artefato para download. Cada push na branch `main` também dispara essa compilação automaticamente.
+
+O executável portátil é a primeira distribuição para uso no PC. Um instalador tradicional com atalho e desinstalação será acrescentado depois de validar o pacote em Windows real.
 
 ## Estrutura
 

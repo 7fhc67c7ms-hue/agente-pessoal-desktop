@@ -1,0 +1,43 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build executable
+        run: pyinstaller --noconfirm --clean agente_pessoal.spec
+
+      - name: Assemble package
+        shell: pwsh
+        run: |
+          Copy-Item config.example.json dist\config.example.json
+          Copy-Item README.md dist\README.md
+          Compress-Archive -Path dist\AgentePessoal.exe, dist\config.example.json, dist\README.md -DestinationPath AgentePessoal-Windows.zip
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgentePessoal-Windows
+          path: AgentePessoal-Windows.zip
+          if-no-files-found: error
