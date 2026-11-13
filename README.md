@@ -1,10 +1,10 @@
-# Agente Pessoal Desktop — Fase 1
+# Agente Pessoal Desktop — Fase 2
 
 Protótipo nativo em Python/PySide6 para Windows, com interface em português brasileiro. Não é um site nem uma aplicação web.
 
 ## O que já está implementado
 
-A Fase 1 inclui iniciar/parar manualmente, histórico, painel de tarefas, modo simulação, permissões por programa e diretório, criação de pastas, listagem de arquivos, abertura de programas autorizados e integração opcional com Ollama. Ações destrutivas não são habilitadas por padrão.
+A Fase 2 inclui tudo da Fase 1 e acrescenta ensino explícito de rotinas, confirmação antes de guardar uma rotina, armazenamento local e execução de procedimentos salvos. Ações destrutivas não são habilitadas por padrão.
 
 O `config.json` começa com `simulation_mode: true`. Nesse modo, o agente mostra o que faria sem modificar o computador e aceita somente a pasta `workspace`.
 
@@ -31,6 +31,29 @@ Caso a política do PowerShell impeça a ativação, execute diretamente:
 - `criar pasta pedidos`
 - `abrir calculadora`
 - `abrir bloco de notas`
+
+## Ensinar rotinas
+
+O agente agora pode aprender procedimentos explícitos e guardá-los localmente. O ensino não monitora o computador: você informa os passos em linguagem natural e confirma antes de salvar.
+
+Exemplo:
+
+```text
+ensinar rotina organizar pedidos
+adicionar passo listar arquivos
+adicionar passo criar pasta pedidos
+mostrar passos
+salvar rotina
+```
+
+Depois de confirmar a gravação, execute a rotina com:
+
+```text
+listar rotinas
+executar rotina organizar pedidos
+```
+
+As rotinas ficam no ficheiro local `routines.json`, que não é enviado ao GitHub. Elas continuam sujeitas ao modo simulação e às permissões das ferramentas. Para cancelar um ensino em andamento, use `cancelar ensino`.
 
 ## Ativar Ollama
 

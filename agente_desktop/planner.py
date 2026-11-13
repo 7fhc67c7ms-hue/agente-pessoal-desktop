@@ -6,6 +6,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from .routines import RoutineStore
 from .tools import LocalTools, ToolError
 
 
@@ -13,12 +14,16 @@ from .tools import LocalTools, ToolError
 class PlanResult:
     text: str
     steps: list[str]
+    pending_save: tuple[str, list[str]] | None = None
 
 
 class Planner:
-    def __init__(self, config: dict[str, Any], tools: LocalTools):
+    def __init__(self, config: dict[str, Any], tools: LocalTools, routines: RoutineStore):
         self.config = config
         self.tools = tools
+        self.routines = routines
+        self.teaching_name: str | None = None
+        self.teaching_steps: list[str] = []
 
     def _ollama_plan(self, command: str) -> list[dict[str, str]] | None:
         settings = self.config.get("ollama", {})
@@ -60,13 +65,56 @@ class Planner:
             return [{"action": "abrir_programa", "value": match.group(1).strip().strip('"') }]
         return []
 
-    def execute(self, command: str) -> PlanResult:
+    def _routine_command(self, command: str) -> PlanResult | None:
+        text = command.strip()
+        lower = text.casefold()
+        if lower.startswith("ensinar rotina "):
+            self.teaching_name = text[len("ensinar rotina "):].strip().strip('"')
+            self.teaching_steps = []
+            return PlanResult(f"Modo de ensino iniciado para '{self.teaching_name}'. Adicione passos com: adicionar passo <comando>.", [])
+        if lower in {"cancelar ensino", "cancelar rotina"} and self.teaching_name:
+            name = self.teaching_name
+            self.teaching_name, self.teaching_steps = None, []
+            return PlanResult(f"Ensino cancelado para '{name}'.", [])
+        if lower.startswith("adicionar passo ") and self.teaching_name:
+            step = text[len("adicionar passo "):].strip()
+            if not step:
+                return PlanResult("Informe o comando que deve ser adicionado como passo.", [])
+            self.teaching_steps.append(step)
+            return PlanResult(f"Passo {len(self.teaching_steps)} registrado: {step}", [])
+        if lower in {"mostrar passos", "ver passos"} and self.teaching_name:
+            body = "\n".join(f"{i}. {step}" for i, step in enumerate(self.teaching_steps, 1)) or "Nenhum passo registrado."
+            return PlanResult(f"Rotina em ensino: {self.teaching_name}\n{body}", [])
+        if lower in {"salvar rotina", "concluir ensino"} and self.teaching_name:
+            if not self.teaching_steps:
+                return PlanResult("Adicione pelo menos um passo antes de salvar a rotina.", [])
+            return PlanResult(
+                f"A rotina '{self.teaching_name}' está pronta para ser salva. Confirme para guardar.",
+                list(self.teaching_steps),
+                pending_save=(self.teaching_name, list(self.teaching_steps)),
+            )
+        if lower in {"listar rotinas", "mostrar rotinas"}:
+            names = self.routines.names()
+            return PlanResult("Rotinas salvas:\n" + ("\n".join(f"- {name}" for name in names) if names else "Nenhuma rotina salva."), [])
+        match = re.match(r"(?:executar|rodar|iniciar) rotina (.+)$", text, re.I)
+        if match:
+            name = match.group(1).strip().strip('"')
+            routine = self.routines.get(name)
+            if routine is None:
+                return PlanResult(f"Não encontrei a rotina '{name}'.", [])
+            outputs = [f"Executando rotina: {name}"]
+            done: list[str] = []
+            for step in routine:
+                result = self._execute_command(step)
+                outputs.append(f"Passo: {step}\n{result.text}")
+                done.extend(result.steps)
+            return PlanResult("\n\n".join(outputs), done)
+        return None
+
+    def _execute_command(self, command: str) -> PlanResult:
         plan = self._ollama_plan(command) or self._local_plan(command)
         if not plan:
-            return PlanResult(
-                "Ainda não reconheço esse comando na Fase 1. Tente: 'listar arquivos', 'criar pasta testes' ou 'abrir calculadora'.",
-                [],
-            )
+            return PlanResult(f"Passo não reconhecido: {command}", [])
         outputs: list[str] = []
         steps: list[str] = []
         for item in plan:
@@ -87,3 +135,12 @@ class Planner:
             except (ToolError, PermissionError, OSError) as exc:
                 outputs.append(f"Erro controlado: {exc}")
         return PlanResult("\n\n".join(outputs), steps)
+
+    def execute(self, command: str) -> PlanResult:
+        routine_result = self._routine_command(command)
+        if routine_result is not None:
+            return routine_result
+        result = self._execute_command(command)
+        if not result.steps and result.text.startswith("Passo não reconhecido"):
+            return PlanResult("Ainda não reconheço esse comando. Tente listar arquivos, criar pasta testes, abrir calculadora ou ensinar rotina organizar pedidos.", [])
+        return result

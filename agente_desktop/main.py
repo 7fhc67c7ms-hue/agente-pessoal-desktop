@@ -4,8 +4,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from .config import load_config
+from .config import ROOT, load_config
 from .planner import Planner
+from .routines import RoutineStore
 from .tools import LocalTools
 
 try:
@@ -20,7 +21,7 @@ except ImportError as exc:  # pragma: no cover
 
 
 class Worker(QObject):
-    finished = Signal(str, list)
+    finished = Signal(str, list, object)
 
     def __init__(self, planner: Planner, command: str):
         super().__init__()
@@ -29,7 +30,7 @@ class Worker(QObject):
     @Slot()
     def run(self):
         result = self.planner.execute(self.command)
-        self.finished.emit(result.text, result.steps)
+        self.finished.emit(result.text, result.steps, result.pending_save)
 
 
 class MainWindow(QMainWindow):
@@ -39,6 +40,9 @@ class MainWindow(QMainWindow):
         self.active = False
         self.thread = None
         self.worker = None
+        self.routines = RoutineStore(ROOT / "routines.json")
+        self.tools = LocalTools(self.config, self._log, self.confirm)
+        self.planner = Planner(self.config, self.tools, self.routines)
         self.setWindowTitle(self.config.get("app_name", "Agente Pessoal"))
         self.resize(980, 680)
         self._build_ui()
@@ -75,7 +79,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel("Comando em português"))
         command_row = QHBoxLayout()
         self.command = QLineEdit()
-        self.command.setPlaceholderText("Ex.: listar arquivos, criar pasta pedidos ou abrir calculadora")
+        self.command.setPlaceholderText("Ex.: listar arquivos, ensinar rotina organizar pedidos ou listar rotinas")
         self.command.returnPressed.connect(self.submit)
         self.send_btn = QPushButton("EXECUTAR")
         self.send_btn.setEnabled(False)
@@ -129,10 +133,8 @@ class MainWindow(QMainWindow):
         self._log(f"> {text}")
         self.tasks.addItem(text)
         self.send_btn.setEnabled(False)
-        tools = LocalTools(self.config, self._log, self.confirm)
-        planner = Planner(self.config, tools)
         self.thread = QThread()
-        self.worker = Worker(planner, text)
+        self.worker = Worker(self.planner, text)
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
         self.worker.finished.connect(self.on_finished)
@@ -140,10 +142,19 @@ class MainWindow(QMainWindow):
         self.thread.finished.connect(self.thread.deleteLater)
         self.thread.start()
 
-    def on_finished(self, result: str, steps: list):
+    def on_finished(self, result: str, steps: list, pending_save: object):
         self._log(result)
         for step in steps:
             self.tasks.addItem("Concluído: " + step)
+        if pending_save:
+            name, routine_steps = pending_save
+            if self.confirm(f"Salvar a rotina '{name}' com {len(routine_steps)} passo(s)?"):
+                self.routines.save(name, routine_steps)
+                self.planner.teaching_name = None
+                self.planner.teaching_steps = []
+                self._log(f"Rotina salva com sucesso: {name}")
+            else:
+                self._log("Rotina não salva. O modo de ensino continua ativo.")
         self.send_btn.setEnabled(self.active)
 
 
