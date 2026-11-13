@@ -1,0 +1,24 @@
+{
+  "app_name": "Agente Pessoal",
+  "language": "pt-BR",
+  "simulation_mode": true,
+  "ollama": {
+    "enabled": false,
+    "url": "http://127.0.0.1:11434",
+    "model": "llama3.2:3b"
+  },
+  "allowed_programs": [
+    "notepad.exe",
+    "calc.exe",
+    "mspaint.exe"
+  ],
+  "allowed_directories": [
+    "./workspace"
+  ],
+  "confirmations": {
+    "delete": true,
+    "overwrite": true,
+    "external_send": true,
+    "system_commands": true
+  }
+}
