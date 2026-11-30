@@ -1,0 +1,11 @@
+{
+  "name": "Papai Noel 3D — Oficina de Natal",
+  "short_name": "Papai Noel 3D",
+  "description": "Converse com o Papai Noel dentro de uma oficina natalina em 3D.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#081b22",
+  "theme_color": "#132a2a",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/icons/snowflake.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
