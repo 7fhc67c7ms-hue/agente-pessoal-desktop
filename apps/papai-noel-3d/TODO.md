@@ -1,35 +1,26 @@
 # TODO — Papai Noel 3D
 
-## Entregas da Etapa 1
+## Etapa 1 — base visual
 
-### 1. Cena natalina 3D e personagem persistente — concluído na base visual
+A oficina 3D, o personagem procedural animado, os estados visuais, a interface mobile-first, o manifesto PWA, o service worker, o prompt separado e a documentação foram implementados e validados com build.
 
-O Papai Noel permanece presente na tela durante a conversa e ocupa a maior parte da experiência. A oficina inclui árvore iluminada, lareira, presentes, janela com neve, luzes natalinas, profundidade e pequenos elementos animados. O personagem tem barba, roupa vermelha, olhos, rosto, braços e corpo modelados em 3D. A opção de reduzir efeitos visuais diminui pixel ratio e sombras para aparelhos mais fracos.
+## Etapa 2 — voz e memória local
 
-### 2. Estados e animações de interação — concluído na base visual
+### Implementado
 
-Os estados `idle`, `greeting`, `listening`, `thinking`, `talking`, `happy`, `surprised`, `nod` e `farewell` estão representados pela máquina de estado da aplicação e pelo renderer. As transições são suaves, há respiração contínua e a boca/corpo se movimentam durante a fala local. A sincronização fina por fonemas ou amplitude de áudio real permanece pendente de TTS.
+A aplicação usa reconhecimento nativo em `pt-BR` quando o navegador oferece a Web Speech API, cancela a fala quando a criança toca no microfone, permite escuta automática após a resposta, seleciona voz local em português, oferece controle de som, reduz efeitos e mantém o personagem visível. O perfil local aceita nome/apelido, idade opcional e ativação de memória. O histórico local pode ser apagado explicitamente.
 
-### 3. Interface mobile-first — concluído
+### Parcialmente funcional
 
-A tela principal tem botão grande de iniciar conversa, microfone, indicador de estado, silenciar, encerrar, volume por síntese local, tela cheia e controle de efeitos. O layout se adapta a orientação vertical e telas maiores, com alvos de toque grandes e meta tags do Safari/iOS.
+A voz local, o reconhecimento e a interrupção dependem do suporte real do navegador e do dispositivo. As respostas ainda são um adaptador local determinístico; não são respostas geradas por IA e não devem ser marcadas como conversa completa.
 
-### 4. Base de voz substituível — parcialmente funcional
+## Etapa 3 — IA e áudio dedicado
 
-Os contratos de voz estão separados em `src/services/voice.ts`. O app usa reconhecimento nativo em português brasileiro quando disponível e síntese local como fallback; a conversa com IA, a interrupção de áudio e o TTS de Papai Noel ainda dependem da próxima integração real.
+- Criar endpoint server-side para conversar com um modelo LLM usando o prompt de personalidade, sem expor credenciais no frontend.
+- Integrar TTS masculino caloroso em português brasileiro, com fallback para voz local.
+- Associar o áudio real ao estado `talking` e preparar sincronização por amplitude/visemas.
+- Testar permissões de microfone, autoplay, interrupção e instalação no Safari/iPhone físico.
 
-### 5. Perfil infantil e privacidade — parcialmente funcional
+## Preservação
 
-A área de configuração permite nome/apelido opcional, salvo apenas no dispositivo. O app não solicita endereço, escola, telefone, localização, senha ou outros dados sensíveis. Campos de idade, memória contextual e limpeza explícita do histórico ficam para a etapa seguinte.
-
-### 6. PWA e documentação — concluído para a base
-
-Manifesto instalável, ícone, meta tags iOS, service worker do shell, `README.md`, `plan.md`, prompt separado e `public/manus-routes.json` estão presentes. Instalação e áudio precisam de confirmação em Safari/iPhone físico.
-
-### 7. Git e preservação — branch pronta no GitHub
-
-O repositório selecionado é `7fhc67c7ms-hue/agente-pessoal-desktop`. A integração será adicionada em `apps/papai-noel-3d` na branch `feat/papai-noel-3d`, sem modificar a raiz ou a `main`.
-
-## Próxima etapa
-
-Integrar microfone real com detecção de fala, reconhecimento em português brasileiro, um adaptador de IA com o prompt próprio e TTS masculino em português. Depois implementar sincronização labial por amplitude/visemas e testes reais no Safari/iPhone.
+O código está em `7fhc67c7ms-hue/agente-pessoal-desktop`, público, na branch `feat/papai-noel-3d`, em `apps/papai-noel-3d`. A `main` existente não foi alterada.

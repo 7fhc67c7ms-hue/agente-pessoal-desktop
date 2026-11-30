@@ -40,14 +40,24 @@ export function createSpeechAdapter(): VoiceAdapter {
   }
 }
 
+export function chooseSantaVoice(): SpeechSynthesisVoice | undefined {
+  if (!('speechSynthesis' in window)) return undefined
+  const voices = window.speechSynthesis.getVoices()
+  const brazilian = voices.filter((voice) => voice.lang.toLowerCase().startsWith('pt-br'))
+  return brazilian.find((voice) => /daniel|felipe|google|brasil/i.test(voice.name)) || brazilian[0] || voices.find((voice) => voice.lang.toLowerCase().startsWith('pt'))
+}
+
 export function speakLocal(text: string, onStart: () => void, onEnd: () => void) {
   if (!('speechSynthesis' in window)) { onEnd(); return }
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = 'pt-BR'
-  utterance.rate = 0.9
-  utterance.pitch = 0.85
+  utterance.rate = 0.88
+  utterance.pitch = 0.82
+  const voice = chooseSantaVoice()
+  if (voice) utterance.voice = voice
   utterance.onstart = onStart
   utterance.onend = onEnd
+  utterance.onerror = onEnd
   window.speechSynthesis.speak(utterance)
 }
