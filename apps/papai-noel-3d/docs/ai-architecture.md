@@ -12,4 +12,4 @@ O servidor usa, nesta ordem, `MANUS_API_URL` + `MANUS_API_KEY` ou os nomes compa
 
 ## Voz e sincronização
 
-A fala atual usa a voz local `pt-BR` selecionada pelo navegador e anima a boca durante o evento de fala. TTS masculino dedicado, amplitude real e visemas ainda exigem um provedor de áudio que entregue um stream ou arquivo com metadados; a arquitetura deixa essa troca isolada no serviço de voz para a próxima etapa.
+A fala dinâmica tenta `POST /api/speech`, que encaminha texto para um provedor TTS compatível somente quando `MANUS_TTS_API_URL`/`MANUS_TTS_API_KEY` (ou os aliases `BUILT_IN_FORGE_TTS_*`) estão configurados server-side. O áudio retornado é analisado com `AudioContext`/`AnalyserNode` e movimenta a boca por amplitude. Sem provedor, o frontend usa a voz local `pt-BR` selecionada pelo navegador. Visemas ainda dependem de um provedor que entregue timestamps fonêmicos.

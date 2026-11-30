@@ -18,9 +18,14 @@ A interface envia mensagens para `POST /api/chat` sem credenciais no frontend. O
 
 A saudação inicial sem nome usa `public/audio/santa-greeting.wav`, gerado com a voz masculina Algieba em `pt-BR`. O serviço `playAudioAsset` analisa a amplitude com Web Audio API e envia o nível para a cena, que modula a abertura da boca durante o áudio. A documentação está em `docs/audio-architecture.md`.
 
+### Integração concluída
+
+- O endpoint `POST /api/speech` aceita texto curto, usa credenciais exclusivamente server-side e encaminha para um provedor compatível configurado por `MANUS_TTS_API_URL`/`MANUS_TTS_API_KEY`.
+- Respostas da IA tentam a voz dedicada, reproduzem o áudio com análise de amplitude e voltam automaticamente para `SpeechSynthesis` local quando a configuração ou o provedor não está disponível.
+- O runtime atual não fornece um endpoint TTS compatível; o teste em `/v1/audio/speech` retornou HTTP 404, então o fallback local é o caminho ativo neste ambiente.
+
 ### Pendente
 
-- Integrar TTS masculino dedicado para cada resposta dinâmica da IA, com fallback para voz local.
 - Usar timestamps de fonemas/visemas quando o TTS fornecer esses metadados.
 - Testar permissões de microfone, autoplay, interrupção e instalação no Safari/iPhone físico.
 - Avaliar um modelo 3D GLB/VRM com licença compatível para substituir ou complementar o personagem procedural.

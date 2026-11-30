@@ -17,11 +17,11 @@ A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada,
 
 A conversa usa `POST /api/chat` no servidor. O endpoint lê o prompt separado de `public/santa-system-prompt.txt`, mantém o modelo `gpt-6-luna` apenas no backend, aplica limite de payload/contexto e rate limit simples por endereço. O teste real da rota respondeu em português com personalização de perfil, sem expor credenciais ao frontend.
 
-A saudação inicial sem nome usa o asset [santa-greeting.wav](public/audio/santa-greeting.wav), gerado com a voz masculina Algieba em `pt-BR`. O `AudioContext` e o `AnalyserNode` medem a amplitude do arquivo e modulam a abertura da boca durante a reprodução.
+A saudação inicial sem nome usa o asset [santa-greeting.wav](public/audio/santa-greeting.wav), gerado com a voz masculina Algieba em `pt-BR`. Respostas dinâmicas tentam primeiro `POST /api/speech`, que encaminha para um provedor TTS configurado apenas no servidor; quando o provedor não está disponível, o app usa automaticamente `SpeechSynthesis` local. O `AudioContext` e o `AnalyserNode` medem a amplitude do áudio dedicado e modulam a abertura da boca durante a reprodução.
 
 ## Limitações e próxima integração
 
-O reconhecimento e a voz local dependem do navegador e do dispositivo. A sincronização por amplitude está implementada para o asset de saudação; respostas dinâmicas ainda usam `SpeechSynthesis` local e não possuem TTS masculino dedicado nem visemas fonêmicos. A próxima etapa deve devolver áudio e timestamps por resposta da IA, mantendo o fallback atual.
+O reconhecimento e a voz local dependem do navegador e do dispositivo. A integração server-side de TTS está pronta como adaptador opcional, usando `MANUS_TTS_API_URL`/`MANUS_TTS_API_KEY` ou os aliases `BUILT_IN_FORGE_TTS_API_URL`/`BUILT_IN_FORGE_TTS_API_KEY`; este runtime não fornece esses valores e o endpoint padrão respondeu 404, portanto o fallback local permanece ativo. Ainda não há timestamps de visemas fonêmicos.
 
 A arquitetura de IA está em `docs/ai-architecture.md` e a arquitetura de áudio em `docs/audio-architecture.md`. Nenhuma chave de API deve ser colocada no frontend ou versionada.
 

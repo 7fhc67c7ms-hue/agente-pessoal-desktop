@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { WorkshopScene } from './scenes/workshop'
-import { askSanta } from './services/chat'
-import { createSpeechAdapter, playAudioAsset, speakLocal, type VoiceState } from './services/voice'
+import { askSanta, requestSantaSpeech } from './services/chat'
+import { createSpeechAdapter, playAudioAsset, playAudioBlob, speakLocal, type VoiceState } from './services/voice'
 import './styles/app.css'
 
 type SantaState = 'idle' | 'greeting' | 'listening' | 'thinking' | 'talking' | 'happy' | 'surprised' | 'nod' | 'farewell'
@@ -23,6 +23,7 @@ function App() {
   const mutedRef = useRef(false)
   const autoListenRef = useRef(true)
   const assetStopRef = useRef<(() => void) | null>(null)
+  const speechRequestRef = useRef(0)
   const [state, setState] = useState<SantaState>('idle')
   const [voiceState, setVoiceState] = useState<VoiceState>('idle')
   const [started, setStarted] = useState(false)
@@ -60,10 +61,19 @@ function App() {
     setHistory((current) => { const next = [...current, entry].slice(-20); localStorage.setItem('santa-history', JSON.stringify(next)); return next })
   }
   const beginListeningAfter = () => { if (autoListenRef.current && startedRef.current) window.setTimeout(() => startListening(), 450) }
-  const respond = (reply: string) => {
+  const respond = async (reply: string) => {
+    const requestId = ++speechRequestRef.current
     addHistory({ role: 'santa', text: reply }); setMessage(reply)
     if (mutedRef.current) { setState('happy'); setVoiceState('idle'); beginListeningAfter(); return }
-    speakLocal(reply, () => { setState('talking'); setVoiceState('talking') }, () => { setState('happy'); setVoiceState('idle'); beginListeningAfter() })
+    try {
+      const blob = await requestSantaSpeech(reply)
+      if (requestId !== speechRequestRef.current || mutedRef.current) return
+      assetStopRef.current?.()
+      assetStopRef.current = playAudioBlob(blob, () => { setState('talking'); setVoiceState('talking') }, (value) => sceneRef.current?.setMouthAmplitude(value), () => { setState('happy'); setVoiceState('idle'); beginListeningAfter() })
+    } catch {
+      if (requestId !== speechRequestRef.current) return
+      speakLocal(reply, () => { setState('talking'); setVoiceState('talking') }, () => { setState('happy'); setVoiceState('idle'); beginListeningAfter() })
+    }
   }
   const respondToChild = async (cleanText: string) => {
     const context = profile.memoryEnabled ? history.map((entry) => ({ role: entry.role === 'child' ? 'user' as const : 'assistant' as const, content: entry.text })) : []
@@ -76,6 +86,7 @@ function App() {
   }
   const startListening = () => {
     window.speechSynthesis?.cancel()
+    assetStopRef.current?.(); assetStopRef.current = null; sceneRef.current?.setMouthAmplitude(0)
     speechRef.current.stop()
     const adapter = speechRef.current
     setSupported(adapter.supported)
@@ -88,6 +99,7 @@ function App() {
     }, () => { setVoiceState((current) => current === 'listening' ? 'idle' : current) }, (error) => { setState('idle'); setVoiceState('idle'); setMessage(error) })
   }
   const beginGreeting = () => {
+    speechRequestRef.current += 1
     setStarted(true); startedRef.current = true; setState('greeting')
     const greeting = profile.name ? `Ho, ho, ho! Olá, ${profile.name}! Que alegria falar com você.` : greetings[Math.floor(Math.random() * greetings.length)]
     addHistory({ role: 'santa', text: greeting }); setMessage(greeting)
@@ -99,10 +111,10 @@ function App() {
     }
     speakLocal(greeting, () => { setState('talking'); setVoiceState('talking') }, () => { setState('happy'); setVoiceState('idle'); beginListeningAfter() })
   }
-  const endConversation = () => { speechRef.current.stop(); assetStopRef.current?.(); assetStopRef.current = null; window.speechSynthesis?.cancel(); sceneRef.current?.setMouthAmplitude(0); startedRef.current = false; setStarted(false); setState('farewell'); setVoiceState('idle'); const goodbye = 'Até logo, amiguinho. A oficina estará esperando por você!'; setMessage(goodbye); if (!mutedRef.current) speakLocal(goodbye, () => setState('talking'), () => setState('idle')) }
+  const endConversation = () => { speechRequestRef.current += 1; speechRef.current.stop(); assetStopRef.current?.(); assetStopRef.current = null; window.speechSynthesis?.cancel(); sceneRef.current?.setMouthAmplitude(0); startedRef.current = false; setStarted(false); setState('farewell'); setVoiceState('idle'); const goodbye = 'Até logo, amiguinho. A oficina estará esperando por você!'; setMessage(goodbye); if (!mutedRef.current) speakLocal(goodbye, () => setState('talking'), () => setState('idle')) }
   const saveProfile = () => { localStorage.setItem('santa-profile', JSON.stringify(profile)); setProfileOpen(false); setMessage(profile.name ? `Perfeito. Vou lembrar de chamar você de ${profile.name}.` : 'Tudo bem, conversaremos sem um nome salvo.') }
   const clearHistory = () => { setHistory([]); localStorage.removeItem('santa-history'); setMessage('Prontinho. A memória local foi limpa neste dispositivo.') }
-  const toggleMuted = () => { const next = !muted; setMuted(next); mutedRef.current = next; if (next) window.speechSynthesis?.cancel() }
+  const toggleMuted = () => { const next = !muted; setMuted(next); mutedRef.current = next; if (next) { speechRequestRef.current += 1; window.speechSynthesis?.cancel(); assetStopRef.current?.(); assetStopRef.current = null; sceneRef.current?.setMouthAmplitude(0) } }
   const statusLabel = state === 'listening' ? 'Ouvindo você' : state === 'thinking' ? 'Pensando com carinho' : state === 'talking' ? 'Falando' : state === 'happy' ? 'Feliz de te ver' : started ? 'Com você agora' : 'Prontinho para conversar'
 
   return <main className="app-shell">

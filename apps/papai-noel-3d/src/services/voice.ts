@@ -106,3 +106,16 @@ export function playAudioAsset(src: string, onStart: () => void, onAmplitude: (v
   void start()
   return () => { audio.pause(); audio.currentTime = 0; finish() }
 }
+
+export function playAudioBlob(blob: Blob, onStart: () => void, onAmplitude: (value: number) => void, onEnd: () => void) {
+  const src = URL.createObjectURL(blob)
+  let stopped = false
+  const stop = playAudioAsset(src, onStart, onAmplitude, () => {
+    if (!stopped) { stopped = true; URL.revokeObjectURL(src) }
+    onEnd()
+  })
+  return () => {
+    if (!stopped) { stopped = true; URL.revokeObjectURL(src) }
+    stop()
+  }
+}
