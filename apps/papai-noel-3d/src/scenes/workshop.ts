@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 type SceneState = 'idle' | 'greeting' | 'listening' | 'thinking' | 'talking' | 'happy' | 'surprised' | 'nod' | 'farewell'
 
@@ -12,7 +13,7 @@ const sphere = (radius: number, material: THREE.Material, scale: [number, number
 
 export class WorkshopScene {
   readonly scene = new THREE.Scene()
-  readonly camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100)
+  readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100)
   readonly renderer: THREE.WebGLRenderer
   readonly santa = new THREE.Group()
   readonly mouth = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), mat('#4c1520'))
@@ -23,6 +24,12 @@ export class WorkshopScene {
   private time = 0
   private mouthAmplitude = 0
   private fireLight!: THREE.PointLight
+  private head!: THREE.Group
+  private phone!: THREE.Group
+  private realisticSanta: THREE.Group | null = null
+  private modelMixer: THREE.AnimationMixer | null = null
+  private modelHead: THREE.Object3D | null = null
+  private modelMorphs: Array<{ mesh: THREE.Mesh; index: number }> = []
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' })
@@ -30,11 +37,39 @@ export class WorkshopScene {
     this.renderer.shadowMap.enabled = true
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.scene.background = new THREE.Color('#071d25')
-    this.camera.position.set(0, 2.25, 8.8)
-    this.camera.lookAt(0, 2.1, 0)
+    this.camera.position.set(0.08, 3.18, 6.25)
+    this.camera.lookAt(0, 3.02, 0)
     this.setupLights()
     this.setupRoom()
     this.setupSanta()
+    void this.loadRealisticSanta()
+  }
+
+  private async loadRealisticSanta() {
+    try {
+      const gltf = await new GLTFLoader().loadAsync('/models/santa-claus-rigged.glb')
+      const model = gltf.scene
+      model.scale.setScalar(2.06)
+      model.position.set(0, -0.02, 0.22)
+      model.traverse((object) => {
+        object.castShadow = true
+        object.receiveShadow = true
+        if (!(object instanceof THREE.Mesh)) return
+        const dictionary = object.morphTargetDictionary
+        if (!dictionary || !object.morphTargetInfluences) return
+        Object.entries(dictionary).forEach(([name, index]) => {
+          if (/mouth|jaw|viseme|talk/i.test(name)) this.modelMorphs.push({ mesh: object, index })
+        })
+      })
+      this.modelHead = model.getObjectByName('Head') || model.getObjectByName('head') || model.getObjectByName('Neck') || model
+      this.realisticSanta = model
+      this.santa.children.forEach((child) => { child.visible = false })
+      this.phone.visible = true
+      this.santa.add(model)
+      this.modelMixer = gltf.animations.length ? new THREE.AnimationMixer(model) : null
+    } catch {
+      // O fallback procedural continua visível se o download do GLB falhar.
+    }
   }
 
   private setupLights() {
@@ -133,6 +168,7 @@ export class WorkshopScene {
     const white = mat('#f7eee2')
     const dark = mat('#261d27')
     const gold = mat('#ffc85a')
+    const glass = mat('#8ed7e0', 0.18)
     const torso = sphere(1.0, red, [0.85, 1.2, 0.6])
     torso.position.y = 1.42
     this.santa.add(torso)
@@ -144,6 +180,7 @@ export class WorkshopScene {
     this.santa.add(buckle)
 
     const head = new THREE.Group()
+    this.head = head
     const face = sphere(0.67, skin, [1, 1.1, 0.88])
     face.position.y = 2.75
     head.add(face)
@@ -158,7 +195,21 @@ export class WorkshopScene {
       eye.position.set(x, 2.85, 0.66)
       head.add(eye)
       this.eyes.push(eye)
+      const catchlight = sphere(0.018, white)
+      catchlight.position.set(x - 0.025, 2.88, 0.725)
+      head.add(catchlight)
     }
+    for (const x of [-0.24, 0.24]) {
+      const brow = box([0.18, 0.035, 0.035], dark)
+      brow.position.set(x, 3.02, 0.67)
+      brow.rotation.z = x < 0 ? 0.08 : -0.08
+      head.add(brow)
+    }
+    const cheekL = sphere(0.13, mat('#e8987d', 0.9), [1.3, 0.65, 0.35])
+    cheekL.position.set(-0.4, 2.63, 0.66)
+    const cheekR = cheekL.clone()
+    cheekR.position.x = 0.4
+    head.add(cheekL, cheekR)
     const nose = sphere(0.1, mat('#d8785d'), [1, 0.8, 1.4])
     nose.position.set(0, 2.7, 0.73)
     head.add(nose)
@@ -178,15 +229,26 @@ export class WorkshopScene {
     for (const side of [-1, 1]) {
       const arm = new THREE.Group()
       const sleeve = sphere(0.35, red, [0.75, 1.5, 0.75])
-      sleeve.position.set(side * 0.92, 1.7, 0)
-      sleeve.rotation.z = side * -0.18
+      sleeve.position.set(side === 1 ? 0.86 : -0.92, side === 1 ? 1.72 : 1.7, side === 1 ? 0.22 : 0)
+      sleeve.rotation.z = side === 1 ? -0.52 : 0.18
       arm.add(sleeve)
       const mitten = sphere(0.22, white)
-      mitten.position.set(side * 1.02, 0.88, 0.08)
+      mitten.position.set(side === 1 ? 1.22 : -1.02, side === 1 ? 1.08 : 0.88, side === 1 ? 0.78 : 0.08)
       arm.add(mitten)
       this.santa.add(arm)
       this.movingParts.push(arm)
     }
+    const phone = new THREE.Group()
+    const phoneBody = box([0.72, 1.2, 0.12], dark)
+    const phoneScreen = box([0.58, 0.9, 0.025], glass)
+    phoneScreen.position.z = 0.075
+    const cameraLens = sphere(0.055, dark, [1, 1, 0.25])
+    cameraLens.position.set(0, 0.48, 0.1)
+    phone.add(phoneBody, phoneScreen, cameraLens)
+    phone.position.set(1.34, 1.26, 1.08)
+    phone.rotation.z = -0.12
+    this.phone = phone
+    this.santa.add(phone)
     const boots = mat('#382733')
     for (const side of [-1, 1]) {
       const leg = sphere(0.42, red, [0.6, 1.2, 0.6])
@@ -196,8 +258,8 @@ export class WorkshopScene {
       boot.position.set(side * 0.42, -0.32, 0.18)
       this.santa.add(boot)
     }
-    this.santa.position.set(-0.7, 0.25, 0.35)
-    this.santa.scale.setScalar(1.15)
+    this.santa.position.set(-0.05, 0.02, 0.18)
+    this.santa.scale.setScalar(1.38)
     this.scene.add(this.santa)
   }
 
@@ -217,9 +279,23 @@ export class WorkshopScene {
 
   render(delta: number) {
     this.time += delta
+    this.modelMixer?.update(delta)
     const breath = Math.sin(this.time * 2.2) * 0.018
-    this.santa.position.y = 0.25 + breath
-    this.santa.rotation.y = Math.sin(this.time * 0.45) * 0.035
+    this.santa.position.y = 0.02 + breath * 0.65
+    this.santa.rotation.y = Math.sin(this.time * 0.45) * 0.022
+    this.head.rotation.y = Math.sin(this.time * 0.62) * 0.035
+    this.head.rotation.x = Math.sin(this.time * 0.48) * 0.012
+    this.phone.rotation.z = -0.12 + Math.sin(this.time * 0.7) * 0.018
+    if (this.realisticSanta) {
+      this.realisticSanta.position.y = -0.02 + breath * 0.45
+      this.realisticSanta.rotation.y = Math.sin(this.time * 0.38) * 0.018
+      this.modelHead?.rotation.set(Math.sin(this.time * 0.52) * 0.012, Math.sin(this.time * 0.62) * 0.035, 0)
+      const speechMotion = this.mouthAmplitude > 0 ? this.mouthAmplitude : Math.abs(Math.sin(this.time * 13)) * 0.22
+      this.modelMorphs.forEach(({ mesh, index }) => { if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = this.state === 'talking' ? speechMotion : 0 })
+    }
+    this.camera.position.x = 0.08 + Math.sin(this.time * 0.34) * 0.025
+    this.camera.position.y = 3.18 + Math.sin(this.time * 0.52) * 0.018
+    this.camera.lookAt(0, 3.02, 0)
     const isTalking = this.state === 'talking'
     const speechMotion = this.mouthAmplitude > 0 ? this.mouthAmplitude : Math.abs(Math.sin(this.time * 13)) * 0.45
     this.mouth.scale.y = isTalking ? 0.28 + speechMotion * 0.65 : 0.24
@@ -233,7 +309,7 @@ export class WorkshopScene {
     }
     if (this.state === 'thinking') this.santa.rotation.y = -0.12 + Math.sin(this.time) * 0.02
     if (this.state === 'surprised') this.santa.scale.setScalar(1.15 + Math.sin(this.time * 5) * 0.025)
-    else this.santa.scale.setScalar(1.15)
+    else this.santa.scale.setScalar(1.38)
     this.fireLight.intensity = 4 + Math.sin(this.time * 4) * 0.65
     if (!this.lowEffects) this.movingParts.filter((part) => part.parent === this.scene).forEach((flake, i) => { flake.position.y -= delta * (0.12 + i % 3 * 0.05); if (flake.position.y < 2.7) flake.position.y = 4.7 })
     this.renderer.render(this.scene, this.camera)

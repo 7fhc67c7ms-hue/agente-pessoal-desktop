@@ -1,0 +1,51 @@
+{
+ "slug": "santa-claus",
+ "triangles": 792112,
+ "texture_px": 4096,
+ "triangles_light": 396055,
+ "texture_px_light": 1024,
+ "files": {
+  "glb": {
+   "name": "santa-claus.glb",
+   "bytes": 26689012
+  },
+  "blend": {
+   "name": "santa-claus.blend",
+   "bytes": 33209638
+  },
+  "fbx": {
+   "name": "santa-claus.fbx",
+   "bytes": 48027596
+  },
+  "obj": {
+   "name": "santa-claus-obj.zip",
+   "bytes": 20207972
+  },
+  "usdz": {
+   "name": "santa-claus.usdz",
+   "bytes": 43127687
+  },
+  "glb_light": {
+   "name": "santa-claus-light.glb",
+   "bytes": 12125736
+  },
+  "fbx_light": {
+   "name": "santa-claus-light.fbx",
+   "bytes": 23996092
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "dimensions_m": "1.212 x 0.493 x 1.800",
+  "triangles": 792112,
+  "variant": "download",
+  "generator": "Created by grab3d",
+  "created": "2026-11-16"
+ },
+ "origin": {
+  "method": "ai-assisted",
+  "detail": "Base mesh and textures generated with an AI image-to-3D tool (Meshy), then cleaned up, scaled, textured and checked in Blender.",
+  "ai_content": true
+ }
+}

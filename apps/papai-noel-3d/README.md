@@ -13,7 +13,7 @@ O build de produção é validado com `pnpm build`.
 
 ## Implementado
 
-A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada, janela com neve, presentes e partículas. O Papai Noel tem corpo, barba, gorro, olhos, boca, braços e respiração animados. Os estados incluem preparação, escuta, pensamento, fala, alegria e despedida. Também há PWA, perfil infantil local, redução de efeitos, tela cheia, controle de som, reconhecimento nativo em português, interrupção da fala e escuta automática.
+A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada, janela com neve, presentes e partículas. O enquadramento principal é um plano fechado de chamada de vídeo, com Papai Noel humanoide texturizado, iluminação quente, respiração, movimento sutil de cabeça e um celular em primeiro plano. O modelo GLB é gratuito sob CC0 e possui fallback para o personagem procedural se o carregamento falhar. Também há PWA, perfil infantil local, redução de efeitos, tela cheia, controle de som, reconhecimento nativo em português, interrupção da fala e escuta automática.
 
 A conversa usa `POST /api/chat` no servidor. O endpoint lê o prompt separado de `public/santa-system-prompt.txt`, mantém o modelo `gpt-6-luna` apenas no backend, aplica limite de payload/contexto e rate limit simples por endereço. O teste real da rota respondeu em português com personalização de perfil, sem expor credenciais ao frontend.
 
@@ -23,7 +23,7 @@ A saudação inicial sem nome usa o asset [santa-greeting.wav](public/audio/sant
 
 O reconhecimento e a voz local dependem do navegador e do dispositivo. A integração server-side de TTS está pronta como adaptador opcional, usando `MANUS_TTS_API_URL`/`MANUS_TTS_API_KEY` ou os aliases `BUILT_IN_FORGE_TTS_API_URL`/`BUILT_IN_FORGE_TTS_API_KEY`; este runtime não fornece esses valores e o endpoint padrão respondeu 404, portanto o fallback local permanece ativo. Ainda não há timestamps de visemas fonêmicos.
 
-A arquitetura de IA está em `docs/ai-architecture.md` e a arquitetura de áudio em `docs/audio-architecture.md`. Nenhuma chave de API deve ser colocada no frontend ou versionada.
+A arquitetura de IA está em `docs/ai-architecture.md`, a arquitetura de áudio em `docs/audio-architecture.md` e a origem/licença do modelo em `docs/asset-sources.md`. Nenhuma chave de API deve ser colocada no frontend ou versionada.
 
 ## Arquitetura
 

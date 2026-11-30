@@ -28,7 +28,15 @@ A saudação inicial sem nome usa `public/audio/santa-greeting.wav`, gerado com 
 
 - Usar timestamps de fonemas/visemas quando o TTS fornecer esses metadados.
 - Testar permissões de microfone, autoplay, interrupção e instalação no Safari/iPhone físico.
-- Avaliar um modelo 3D GLB/VRM com licença compatível para substituir ou complementar o personagem procedural.
+
+## Etapa 5 — personagem realista em chamada de vídeo
+
+O personagem procedural foi complementado por `public/models/santa-claus-rigged.glb`, um modelo humanoide texturizado do Grab3D sob licença CC0 1.0. A cena usa `GLTFLoader`, enquadramento fechado, respiração e micro movimentos de cabeça; mantém o procedural como fallback de carregamento. A fonte e os avisos estão documentados em `docs/asset-sources.md` e `public/models/`.
+
+### Pendente
+
+- Testar enquadramento e desempenho do GLB no Safari/iPhone físico.
+- Mapear ossos faciais ou blendshapes do modelo se uma futura versão fornecer boca/visemas animáveis.
 
 ## Preservação
 
