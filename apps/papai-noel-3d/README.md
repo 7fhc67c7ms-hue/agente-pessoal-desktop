@@ -11,20 +11,18 @@ pnpm dev
 
 O build de produção é validado com `pnpm build`.
 
-## Implementado na Etapa 1
+## Implementado
 
-A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada, janela com neve, presentes e partículas. O Papai Noel tem corpo, barba, gorro, olhos, boca, braços e respiração animados. Os estados visuais incluem preparação, escuta, pensamento, fala, alegria e despedida. Também há PWA, perfil infantil local, redução de efeitos, tela cheia e controle de som.
+A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada, janela com neve, presentes e partículas. O Papai Noel tem corpo, barba, gorro, olhos, boca, braços e respiração animados. Os estados incluem preparação, escuta, pensamento, fala, alegria e despedida. Também há PWA, perfil infantil local, redução de efeitos, tela cheia, controle de som, reconhecimento nativo em português, interrupção da fala e escuta automática.
 
-## Implementado na Etapa 2 — voz no navegador
-
-O app usa reconhecimento nativo em português brasileiro quando disponível, permite interromper a síntese ao tocar no microfone, inicia a escuta automaticamente após uma resposta quando essa opção está ativa e seleciona uma voz `pt-BR` disponível para a fala local. O histórico pode ser memorizado ou limpo localmente, e o perfil aceita nome, apelido e idade opcional.
-
-Essa etapa funciona sem uma chave paga obrigatória, mas a disponibilidade da Web Speech API e da voz do dispositivo varia entre Safari/iOS, Chrome e outros navegadores. O fallback continua explicando a limitação sem marcar a conversa como IA completa.
+A conversa agora usa `POST /api/chat` no servidor. O endpoint lê o prompt separado de `public/santa-system-prompt.txt`, mantém o modelo `gpt-6-luna` apenas no backend, aplica limite de payload/contexto e rate limit simples por endereço. O teste real da rota respondeu com saudação personalizada usando o perfil de uma criança, sem expor credenciais ao frontend.
 
 ## Limitações e próxima integração
 
-A conversa generativa com personalidade completa, memória contextual semântica, TTS masculino dedicado de Papai Noel e sincronização labial por fonemas/amplitude ainda dependem de um adaptador de IA/TTS no backend. O prompt editável está em `public/santa-system-prompt.txt`; nenhuma chave de API deve ser colocada no frontend.
+O reconhecimento e a voz local dependem do navegador e do dispositivo. O TTS atual seleciona uma voz `pt-BR` local; TTS masculino dedicado de Papai Noel, amplitude real e sincronização labial por fonemas/visemas ainda dependem de um provedor de áudio que disponibilize metadados ou stream. A boca já reage ao estado de fala, mas isso não deve ser descrito como lip sync fonêmico concluído.
+
+A arquitetura e os limites da IA estão em `docs/ai-architecture.md`. Nenhuma chave de API deve ser colocada no frontend ou versionada.
 
 ## Arquitetura
 
-Os contratos de voz ficam em `src/services/voice.ts`; a cena está em `src/scenes/workshop.ts`. Isso permite trocar reconhecimento, IA, síntese, memória e modelo 3D sem reescrever a interface. Assets GLB/VRM futuros devem ser adicionados apenas com licença compatível e registrados nesta documentação.
+Os contratos de voz ficam em `src/services/voice.ts`, o cliente de conversa em `src/services/chat.ts`, o handler server-side em `server/chat-handler.ts` e a cena em `src/scenes/workshop.ts`. Isso permite trocar reconhecimento, IA, síntese, memória e modelo 3D sem reescrever a interface. Assets GLB/VRM futuros devem ser adicionados apenas com licença compatível e registrados nesta documentação.

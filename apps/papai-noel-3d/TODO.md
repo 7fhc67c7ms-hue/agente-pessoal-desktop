@@ -6,20 +6,24 @@ A oficina 3D, o personagem procedural animado, os estados visuais, a interface m
 
 ## Etapa 2 — voz e memória local
 
+O app usa reconhecimento nativo em `pt-BR` quando disponível, cancela a fala ao tocar no microfone, permite escuta automática após a resposta, seleciona voz local em português, oferece controle de som, reduz efeitos e mantém o personagem visível. O perfil local aceita nome/apelido, idade opcional e ativação de memória. O histórico pode ser apagado explicitamente.
+
+## Etapa 3 — IA server-side
+
 ### Implementado
 
-A aplicação usa reconhecimento nativo em `pt-BR` quando o navegador oferece a Web Speech API, cancela a fala quando a criança toca no microfone, permite escuta automática após a resposta, seleciona voz local em português, oferece controle de som, reduz efeitos e mantém o personagem visível. O perfil local aceita nome/apelido, idade opcional e ativação de memória. O histórico local pode ser apagado explicitamente.
+A interface envia mensagens para `POST /api/chat` sem qualquer credencial no frontend. O servidor lê `public/santa-system-prompt.txt`, injeta somente contexto seguro do perfil, limita payload e histórico, aplica rate limit simples e chama `gpt-6-luna` com saída curta. O fallback local permanece ativo quando a IA está indisponível. O endpoint foi testado com uma mensagem real e respondeu em português com personalização de perfil.
 
 ### Parcialmente funcional
 
-A voz local, o reconhecimento e a interrupção dependem do suporte real do navegador e do dispositivo. As respostas ainda são um adaptador local determinístico; não são respostas geradas por IA e não devem ser marcadas como conversa completa.
+A IA generativa já está conectada no ambiente Manus, mas publicação fora dele precisa preservar as variáveis server-side documentadas em `docs/ai-architecture.md`. O histórico semântico ainda é local e opcional.
 
-## Etapa 3 — IA e áudio dedicado
+## Etapa 4 — áudio dedicado e sincronização
 
-- Criar endpoint server-side para conversar com um modelo LLM usando o prompt de personalidade, sem expor credenciais no frontend.
-- Integrar TTS masculino caloroso em português brasileiro, com fallback para voz local.
-- Associar o áudio real ao estado `talking` e preparar sincronização por amplitude/visemas.
+- Integrar TTS masculino caloroso em português brasileiro com fallback para voz local.
+- Associar o áudio real ao estado `talking` e usar amplitude/visemas quando o provedor entregar metadados.
 - Testar permissões de microfone, autoplay, interrupção e instalação no Safari/iPhone físico.
+- Avaliar um modelo 3D GLB/VRM com licença compatível para substituir ou complementar o personagem procedural.
 
 ## Preservação
 

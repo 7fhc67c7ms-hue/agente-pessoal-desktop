@@ -3,6 +3,8 @@ dist/
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
+server/*.js
+server/*.d.ts
 .env
 .env.*
 !.env.example

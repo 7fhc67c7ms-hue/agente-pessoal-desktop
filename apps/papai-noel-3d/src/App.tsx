@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { WorkshopScene } from './scenes/workshop'
+import { askSanta } from './services/chat'
 import { createSpeechAdapter, speakLocal, type VoiceState } from './services/voice'
 import './styles/app.css'
 
@@ -63,6 +64,15 @@ function App() {
     if (mutedRef.current) { setState('happy'); setVoiceState('idle'); beginListeningAfter(); return }
     speakLocal(reply, () => { setState('talking'); setVoiceState('talking') }, () => { setState('happy'); setVoiceState('idle'); beginListeningAfter() })
   }
+  const respondToChild = async (cleanText: string) => {
+    const context = profile.memoryEnabled ? history.map((entry) => ({ role: entry.role === 'child' ? 'user' as const : 'assistant' as const, content: entry.text })) : []
+    try {
+      const reply = await askSanta([...context, { role: 'user', content: cleanText }], profile)
+      respond(reply)
+    } catch {
+      respond(replies[Math.floor(Math.random() * replies.length)])
+    }
+  }
   const startListening = () => {
     window.speechSynthesis?.cancel()
     speechRef.current.stop()
@@ -73,7 +83,7 @@ function App() {
     adapter.start((text) => {
       const cleanText = text.trim(); if (!cleanText) return
       addHistory({ role: 'child', text: cleanText }); setState('thinking'); setVoiceState('thinking'); setMessage(`Você disse: “${cleanText}”`)
-      window.setTimeout(() => respond(replies[Math.floor(Math.random() * replies.length)]), 650)
+      window.setTimeout(() => { void respondToChild(cleanText) }, 650)
     }, () => { setVoiceState((current) => current === 'listening' ? 'idle' : current) }, (error) => { setState('idle'); setVoiceState('idle'); setMessage(error) })
   }
   const beginGreeting = () => {
