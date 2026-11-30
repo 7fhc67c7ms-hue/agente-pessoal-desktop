@@ -15,13 +15,15 @@ O build de produção é validado com `pnpm build`.
 
 A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada, janela com neve, presentes e partículas. O Papai Noel tem corpo, barba, gorro, olhos, boca, braços e respiração animados. Os estados incluem preparação, escuta, pensamento, fala, alegria e despedida. Também há PWA, perfil infantil local, redução de efeitos, tela cheia, controle de som, reconhecimento nativo em português, interrupção da fala e escuta automática.
 
-A conversa agora usa `POST /api/chat` no servidor. O endpoint lê o prompt separado de `public/santa-system-prompt.txt`, mantém o modelo `gpt-6-luna` apenas no backend, aplica limite de payload/contexto e rate limit simples por endereço. O teste real da rota respondeu com saudação personalizada usando o perfil de uma criança, sem expor credenciais ao frontend.
+A conversa usa `POST /api/chat` no servidor. O endpoint lê o prompt separado de `public/santa-system-prompt.txt`, mantém o modelo `gpt-6-luna` apenas no backend, aplica limite de payload/contexto e rate limit simples por endereço. O teste real da rota respondeu em português com personalização de perfil, sem expor credenciais ao frontend.
+
+A saudação inicial sem nome usa o asset [santa-greeting.wav](public/audio/santa-greeting.wav), gerado com a voz masculina Algieba em `pt-BR`. O `AudioContext` e o `AnalyserNode` medem a amplitude do arquivo e modulam a abertura da boca durante a reprodução.
 
 ## Limitações e próxima integração
 
-O reconhecimento e a voz local dependem do navegador e do dispositivo. O TTS atual seleciona uma voz `pt-BR` local; TTS masculino dedicado de Papai Noel, amplitude real e sincronização labial por fonemas/visemas ainda dependem de um provedor de áudio que disponibilize metadados ou stream. A boca já reage ao estado de fala, mas isso não deve ser descrito como lip sync fonêmico concluído.
+O reconhecimento e a voz local dependem do navegador e do dispositivo. A sincronização por amplitude está implementada para o asset de saudação; respostas dinâmicas ainda usam `SpeechSynthesis` local e não possuem TTS masculino dedicado nem visemas fonêmicos. A próxima etapa deve devolver áudio e timestamps por resposta da IA, mantendo o fallback atual.
 
-A arquitetura e os limites da IA estão em `docs/ai-architecture.md`. Nenhuma chave de API deve ser colocada no frontend ou versionada.
+A arquitetura de IA está em `docs/ai-architecture.md` e a arquitetura de áudio em `docs/audio-architecture.md`. Nenhuma chave de API deve ser colocada no frontend ou versionada.
 
 ## Arquitetura
 

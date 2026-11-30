@@ -10,18 +10,18 @@ O app usa reconhecimento nativo em `pt-BR` quando disponível, cancela a fala ao
 
 ## Etapa 3 — IA server-side
 
+A interface envia mensagens para `POST /api/chat` sem credenciais no frontend. O servidor lê `public/santa-system-prompt.txt`, injeta somente contexto seguro do perfil, limita payload e histórico, aplica rate limit simples e chama `gpt-6-luna` com saída curta. O fallback local permanece ativo quando a IA está indisponível. O endpoint foi testado com mensagens reais e respondeu em português.
+
+## Etapa 4 — áudio e sincronização
+
 ### Implementado
 
-A interface envia mensagens para `POST /api/chat` sem qualquer credencial no frontend. O servidor lê `public/santa-system-prompt.txt`, injeta somente contexto seguro do perfil, limita payload e histórico, aplica rate limit simples e chama `gpt-6-luna` com saída curta. O fallback local permanece ativo quando a IA está indisponível. O endpoint foi testado com uma mensagem real e respondeu em português com personalização de perfil.
+A saudação inicial sem nome usa `public/audio/santa-greeting.wav`, gerado com a voz masculina Algieba em `pt-BR`. O serviço `playAudioAsset` analisa a amplitude com Web Audio API e envia o nível para a cena, que modula a abertura da boca durante o áudio. A documentação está em `docs/audio-architecture.md`.
 
-### Parcialmente funcional
+### Pendente
 
-A IA generativa já está conectada no ambiente Manus, mas publicação fora dele precisa preservar as variáveis server-side documentadas em `docs/ai-architecture.md`. O histórico semântico ainda é local e opcional.
-
-## Etapa 4 — áudio dedicado e sincronização
-
-- Integrar TTS masculino caloroso em português brasileiro com fallback para voz local.
-- Associar o áudio real ao estado `talking` e usar amplitude/visemas quando o provedor entregar metadados.
+- Integrar TTS masculino dedicado para cada resposta dinâmica da IA, com fallback para voz local.
+- Usar timestamps de fonemas/visemas quando o TTS fornecer esses metadados.
 - Testar permissões de microfone, autoplay, interrupção e instalação no Safari/iPhone físico.
 - Avaliar um modelo 3D GLB/VRM com licença compatível para substituir ou complementar o personagem procedural.
 

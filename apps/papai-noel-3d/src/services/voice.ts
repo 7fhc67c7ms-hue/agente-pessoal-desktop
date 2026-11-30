@@ -61,3 +61,48 @@ export function speakLocal(text: string, onStart: () => void, onEnd: () => void)
   utterance.onerror = onEnd
   window.speechSynthesis.speak(utterance)
 }
+
+export function playAudioAsset(src: string, onStart: () => void, onAmplitude: (value: number) => void, onEnd: () => void) {
+  const audio = new Audio(src)
+  audio.preload = 'auto'
+  let context: AudioContext | undefined
+  let analyser: AnalyserNode | undefined
+  let source: MediaElementAudioSourceNode | undefined
+  let frame = 0
+  let finished = false
+  const finish = () => {
+    if (finished) return
+    finished = true
+    cancelAnimationFrame(frame)
+    onAmplitude(0)
+    context?.close().catch(() => undefined)
+    onEnd()
+  }
+  audio.onended = finish
+  audio.onerror = finish
+  const sample = () => {
+    if (!analyser || finished) return
+    const data = new Uint8Array(analyser.fftSize)
+    analyser.getByteTimeDomainData(data)
+    let sum = 0
+    for (const value of data) { const normalized = (value - 128) / 128; sum += normalized * normalized }
+    onAmplitude(Math.min(1, Math.sqrt(sum / data.length) * 2.8))
+    frame = requestAnimationFrame(sample)
+  }
+  const start = async () => {
+    try {
+      context = new AudioContext()
+      analyser = context.createAnalyser()
+      analyser.fftSize = 256
+      source = context.createMediaElementSource(audio)
+      source.connect(analyser)
+      analyser.connect(context.destination)
+      await context.resume()
+      await audio.play()
+      onStart()
+      sample()
+    } catch { finish() }
+  }
+  void start()
+  return () => { audio.pause(); audio.currentTime = 0; finish() }
+}

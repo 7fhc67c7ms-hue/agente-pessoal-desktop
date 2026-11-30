@@ -21,6 +21,7 @@ export class WorkshopScene {
   private state: SceneState = 'idle'
   private lowEffects = false
   private time = 0
+  private mouthAmplitude = 0
   private fireLight!: THREE.PointLight
 
   constructor(canvas: HTMLCanvasElement) {
@@ -207,6 +208,7 @@ export class WorkshopScene {
   }
 
   setState(state: SceneState) { this.state = state }
+  setMouthAmplitude(value: number) { this.mouthAmplitude = Math.max(0, Math.min(1, value)) }
   setLowEffects(low: boolean) {
     this.lowEffects = low
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, low ? 1 : 1.6))
@@ -219,8 +221,9 @@ export class WorkshopScene {
     this.santa.position.y = 0.25 + breath
     this.santa.rotation.y = Math.sin(this.time * 0.45) * 0.035
     const isTalking = this.state === 'talking'
-    this.mouth.scale.y = isTalking ? 0.28 + Math.abs(Math.sin(this.time * 13)) * 0.45 : 0.24
-    this.mouth.scale.x = isTalking ? 0.6 + Math.abs(Math.sin(this.time * 9)) * 0.25 : 0.55
+    const speechMotion = this.mouthAmplitude > 0 ? this.mouthAmplitude : Math.abs(Math.sin(this.time * 13)) * 0.45
+    this.mouth.scale.y = isTalking ? 0.28 + speechMotion * 0.65 : 0.24
+    this.mouth.scale.x = isTalking ? 0.6 + speechMotion * 0.35 : 0.55
     this.movingParts.forEach((part, index) => {
       if (part.parent === this.santa) part.rotation.z = Math.sin(this.time * 1.2 + index) * (this.state === 'listening' ? 0.045 : 0.02)
     })
