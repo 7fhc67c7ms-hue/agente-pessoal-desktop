@@ -13,7 +13,7 @@ O build de produção é validado com `pnpm build`.
 
 ## Implementado
 
-A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada, janela com neve, presentes e partículas. O enquadramento principal é um plano fechado de chamada de vídeo, com Papai Noel humanoide texturizado, iluminação quente, respiração, movimento sutil de cabeça e um celular em primeiro plano. O modelo GLB é gratuito sob CC0 e possui fallback para o personagem procedural se o carregamento falhar. Também há PWA, perfil infantil local, redução de efeitos, tela cheia, controle de som, reconhecimento nativo em português, interrupção da fala e escuta automática.
+A interface apresenta uma oficina 3D persistente com lareira, árvore iluminada, janela com neve, presentes e partículas. O enquadramento principal é um plano fechado de chamada de vídeo, com Papai Noel humanoide texturizado, iluminação quente, respiração, movimento sutil de cabeça e um celular em primeiro plano. O modelo GLB é gratuito sob CC0 e possui fallback para o personagem procedural se o carregamento falhar. Também há PWA, perfil infantil local, redução de efeitos, tela cheia, controle de som, reconhecimento nativo em português, gravação alternativa pelo `MediaRecorder`, interrupção da fala e escuta automática.
 
 A conversa usa `POST /api/chat` no servidor. O endpoint lê o prompt separado de `public/santa-system-prompt.txt`, mantém o modelo `gpt-6-luna` apenas no backend, aplica limite de payload/contexto e rate limit simples por endereço. O teste real da rota respondeu em português com personalização de perfil, sem expor credenciais ao frontend.
 
@@ -21,10 +21,10 @@ A saudação inicial sem nome usa o asset [santa-greeting.wav](public/audio/sant
 
 ## Limitações e próxima integração
 
-O reconhecimento e a voz local dependem do navegador e do dispositivo. A integração server-side de TTS está pronta como adaptador opcional, usando `MANUS_TTS_API_URL`/`MANUS_TTS_API_KEY` ou os aliases `BUILT_IN_FORGE_TTS_API_URL`/`BUILT_IN_FORGE_TTS_API_KEY`; este runtime não fornece esses valores e o endpoint padrão respondeu 404, portanto o fallback local permanece ativo. Ainda não há timestamps de visemas fonêmicos.
+O reconhecimento nativo depende do navegador e pode falhar no Safari/iPhone. Por isso, quando ele falha ou não existe, o app grava até 8 segundos pelo `MediaRecorder` e envia o arquivo para `POST /api/transcribe`, que usa `scribe_v2` com idioma português somente no servidor. Se a transcrição também estiver indisponível, o usuário recebe uma mensagem clara para liberar o microfone. A integração server-side de TTS continua opcional, e ainda não há timestamps de visemas fonêmicos.
 
 A arquitetura de IA está em `docs/ai-architecture.md`, a arquitetura de áudio em `docs/audio-architecture.md` e a origem/licença do modelo em `docs/asset-sources.md`. Nenhuma chave de API deve ser colocada no frontend ou versionada.
 
 ## Arquitetura
 
-Os contratos de voz ficam em `src/services/voice.ts`, o cliente de conversa em `src/services/chat.ts`, o handler server-side em `server/chat-handler.ts` e a cena em `src/scenes/workshop.ts`. Isso permite trocar reconhecimento, IA, síntese, memória e modelo 3D sem reescrever a interface. Assets GLB/VRM futuros devem ser adicionados apenas com licença compatível e registrados nesta documentação.
+Os contratos de voz ficam em `src/services/voice.ts`, o cliente de conversa em `src/services/chat.ts`, os handlers server-side em `server/chat-handler.ts`, `server/speech-handler.ts` e `server/transcribe-handler.ts`, e a cena em `src/scenes/workshop.ts`. Isso permite trocar reconhecimento, IA, síntese, memória e modelo 3D sem reescrever a interface. Assets GLB/VRM futuros devem ser adicionados apenas com licença compatível e registrados nesta documentação.

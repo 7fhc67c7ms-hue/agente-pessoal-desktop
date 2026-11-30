@@ -6,7 +6,7 @@ A oficina 3D, o personagem procedural animado, os estados visuais, a interface m
 
 ## Etapa 2 — voz e memória local
 
-O app usa reconhecimento nativo em `pt-BR` quando disponível, cancela a fala ao tocar no microfone, permite escuta automática após a resposta, seleciona voz local em português, oferece controle de som, reduz efeitos e mantém o personagem visível. O perfil local aceita nome/apelido, idade opcional e ativação de memória. O histórico pode ser apagado explicitamente.
+O app usa reconhecimento nativo em `pt-BR` quando disponível e, quando ele falha no Safari/iPhone, grava até oito segundos com `MediaRecorder` e envia para `POST /api/transcribe` com `scribe_v2`. Também cancela a fala ao tocar no microfone, permite tocar novamente para parar a gravação, oferece escuta automática após a resposta, seleciona voz local em português, oferece controle de som, reduz efeitos e mantém o personagem visível. O perfil local aceita nome/apelido, idade opcional e ativação de memória. O histórico pode ser apagado explicitamente.
 
 ## Etapa 3 — IA server-side
 
@@ -23,6 +23,7 @@ A saudação inicial sem nome usa `public/audio/santa-greeting.wav`, gerado com 
 - O endpoint `POST /api/speech` aceita texto curto, usa credenciais exclusivamente server-side e encaminha para um provedor compatível configurado por `MANUS_TTS_API_URL`/`MANUS_TTS_API_KEY`.
 - Respostas da IA tentam a voz dedicada, reproduzem o áudio com análise de amplitude e voltam automaticamente para `SpeechSynthesis` local quando a configuração ou o provedor não está disponível.
 - O runtime atual não fornece um endpoint TTS compatível; o teste em `/v1/audio/speech` retornou HTTP 404, então o fallback local é o caminho ativo neste ambiente.
+- A transcrição server-side foi validada com o áudio real de saudação e retornou texto em português; erros de permissão agora exibem uma orientação específica para o Safari.
 
 ### Pendente
 

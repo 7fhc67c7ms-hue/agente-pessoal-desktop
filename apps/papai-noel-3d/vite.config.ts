@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { handleChat } from './server/chat-handler.js'
 import { handleSpeech } from './server/speech-handler.js'
+import { handleTranscribe } from './server/transcribe-handler.js'
 
 function santaApi(): Plugin {
   return {
@@ -12,6 +13,9 @@ function santaApi(): Plugin {
       })
       server.middlewares.use('/api/speech', (req, res, next) => {
         handleSpeech(req, res).catch(next)
+      })
+      server.middlewares.use('/api/transcribe', (req, res, next) => {
+        handleTranscribe(req, res).catch(next)
       })
     },
   }

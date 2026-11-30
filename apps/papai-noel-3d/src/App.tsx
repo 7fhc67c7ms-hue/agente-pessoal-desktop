@@ -85,13 +85,14 @@ function App() {
     }
   }
   const startListening = () => {
+    if (voiceState === 'listening') { speechRef.current.stop(); setState('idle'); setVoiceState('idle'); setMessage('Parei de ouvir.'); return }
     window.speechSynthesis?.cancel()
     assetStopRef.current?.(); assetStopRef.current = null; sceneRef.current?.setMouthAmplitude(0)
     speechRef.current.stop()
     const adapter = speechRef.current
     setSupported(adapter.supported)
     if (!adapter.supported) { setState('listening'); setVoiceState('listening'); setMessage('Seu navegador não liberou o microfone automático. Tente usar o Safari atualizado.'); return }
-    setState('listening'); setVoiceState('listening'); setMessage('Estou ouvindo…')
+    setState('listening'); setVoiceState('listening'); setMessage(adapter === speechRef.current && !('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window) ? 'Gravando… fale por até 8 segundos e toque novamente para parar.' : 'Estou ouvindo…')
     adapter.start((text) => {
       const cleanText = text.trim(); if (!cleanText) return
       addHistory({ role: 'child', text: cleanText }); setState('thinking'); setVoiceState('thinking'); setMessage(`Você disse: “${cleanText}”`)

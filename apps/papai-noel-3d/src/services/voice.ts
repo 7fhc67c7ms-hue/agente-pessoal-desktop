@@ -1,3 +1,5 @@
+import { transcribeAudio } from './chat'
+
 export type VoiceState = 'idle' | 'listening' | 'thinking' | 'talking'
 
 export interface VoiceAdapter {
@@ -12,7 +14,7 @@ type SpeechRecognitionLike = {
   interimResults: boolean
   onresult: ((event: { results: { [key: number]: { [key: number]: { transcript: string } } } }) => void) | null
   onend: (() => void) | null
-  onerror: (() => void) | null
+  onerror: ((event?: { error?: string }) => void) | null
   start: () => void
   stop: () => void
 }
@@ -22,21 +24,65 @@ type SpeechWindow = Window & { SpeechRecognition?: new () => SpeechRecognitionLi
 export function createSpeechAdapter(): VoiceAdapter {
   const speechWindow = window as SpeechWindow
   const Constructor = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition
-  if (!Constructor) return { supported: false, start: () => undefined, stop: () => undefined }
   let recognition: SpeechRecognitionLike | null = null
+  let recorder: MediaRecorder | null = null
+  let recorderStream: MediaStream | null = null
+  let recorderTimer = 0
+  const recorderSupported = Boolean(typeof navigator.mediaDevices?.getUserMedia === 'function' && 'MediaRecorder' in window)
+  const supported = Boolean(Constructor || recorderSupported)
+  const stopRecorder = () => {
+    window.clearTimeout(recorderTimer)
+    recorderStream?.getTracks().forEach((track) => track.stop())
+    recorderStream = null
+    if (recorder && recorder.state !== 'inactive') recorder.stop()
+  }
+  const startRecorder = (onText: (text: string) => void, onEnd: () => void, onError: (message: string) => void) => {
+    if (!recorderSupported) { onError('Este navegador não oferece reconhecimento de voz.'); return }
+    void navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((stream) => {
+      recorderStream = stream
+      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((type) => MediaRecorder.isTypeSupported(type))
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+      const chunks: Blob[] = []
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data) }
+      recorder.onerror = () => onError('A gravação do microfone falhou. Tente novamente.')
+      recorder.onstop = async () => {
+        const audio = new Blob(chunks, { type: recorder?.mimeType || mime || 'audio/webm' })
+        recorder = null
+        try { onText(await transcribeAudio(audio)) } catch (error) { onError(error instanceof Error ? error.message : 'Não consegui entender o áudio.') }
+        onEnd()
+      }
+      recorder.start()
+      recorderTimer = window.setTimeout(stopRecorder, 8_000)
+    }).catch(() => onError('Não consegui acessar o microfone. Toque em Permitir no Safari e tente novamente.'))
+  }
   return {
-    supported: true,
+    supported,
     start(onText, onEnd, onError) {
-      recognition = new Constructor()
-      recognition.lang = 'pt-BR'
-      recognition.continuous = false
-      recognition.interimResults = false
-      recognition.onresult = (event) => onText(event.results[0][0].transcript)
-      recognition.onend = onEnd
-      recognition.onerror = () => onError('Não consegui ouvir agora. Tente novamente.')
-      recognition.start()
+      if (Constructor) {
+        try {
+          recognition = new Constructor()
+          recognition.lang = 'pt-BR'
+          recognition.continuous = false
+          recognition.interimResults = false
+          let nativeFailed = false
+          recognition.onresult = (event) => onText(event.results[0][0].transcript)
+          recognition.onend = () => { if (!nativeFailed) onEnd() }
+          recognition.onerror = (event) => {
+            nativeFailed = true
+            recognition = null
+            const error = event?.error
+            if (recorderSupported) { startRecorder(onText, onEnd, onError); return }
+            onError(error === 'not-allowed' || error === 'service-not-allowed' ? 'O microfone foi bloqueado. Libere o microfone nas configurações do Safari e tente novamente.' : 'Não consegui ouvir agora. Tente novamente.')
+          }
+          recognition.start()
+          return
+        } catch {
+          recognition = null
+        }
+      }
+      startRecorder(onText, onEnd, onError)
     },
-    stop() { recognition?.stop(); recognition = null },
+    stop() { recognition?.stop(); recognition = null; stopRecorder() },
   }
 }
 

@@ -8,4 +8,6 @@ O endpoint `POST /api/speech` foi adicionado como adaptador server-side opcional
 
 Quando o endpoint não está configurado ou falha, o frontend volta para `SpeechSynthesis` local. O runtime atual não publicou TTS nessa superfície: o probe do endpoint OpenAI-compatible retornou 404. A arquitetura, portanto, está pronta para ativação sem nova mudança no frontend assim que um provedor compatível for configurado.
 
+Para entrada de voz, `createSpeechAdapter` tenta `SpeechRecognition` em `pt-BR`. Se o navegador não oferece a API ou dispara erro de serviço/permissão, o adapter muda para `MediaRecorder`, captura até oito segundos e envia multipart para `POST /api/transcribe`. O handler encaminha o áudio para `/v1/audio/transcriptions` com `scribe_v2` e mantém a chave somente no servidor. Esse caminho foi validado com o WAV de saudação e retornou uma transcrição em português.
+
 O serviço de voz foi mantido isolado para que a troca não exija reescrever o cenário ou a interface. Ainda faltam timestamps de fonemas/visemas; a animação do áudio dedicado continua sendo por amplitude RMS.
